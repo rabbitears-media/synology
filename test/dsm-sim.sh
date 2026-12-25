@@ -106,7 +106,10 @@ expect 0 start-stop-status prestop
 
 step "the server finds the bundled ffmpeg first"
 pid="$(cat "$APPDATA/$PKG.pid")"
-tr '\000' '\n' < "/proc/$pid/environ" | grep -q "^PATH=$ROOT/target/bin:" || fail "the server's PATH does not start with the package's bin"
+# A container's root lacks the ptrace right /proc/<pid>/environ needs; the
+# server's own user has it.
+su -s /bin/sh "$PKG" -c "tr '\\000' '\\n' < /proc/$pid/environ" | grep -q "^PATH=$ROOT/target/bin:" ||
+    fail "the server's PATH does not start with the package's bin"
 
 step "stop"
 expect 0 start-stop-status stop
