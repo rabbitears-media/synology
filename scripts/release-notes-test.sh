@@ -24,4 +24,7 @@ echo '[{"date":"2026-01-05","changes":["d"]},{"date":"2026-01-03","changes":["d"
 git commit -qam 5; git tag v1.0.5
 out="$("$script" v1.0.5)"
 [ "$out" = $'- d\n\nSince v1.0.4.' ] || fail "repeated line: $out"
+git tag v1.1.0
+out="$("$script" v1.1.0)"
+[ "$out" = $'No user-facing changes.\n\nSince v1.0.5.' ] || fail "second tag on one commit: $out"
 echo ok
