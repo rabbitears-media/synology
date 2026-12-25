@@ -6,8 +6,8 @@ services:
     image: ghcr.io/rabbitears-media/server:latest
     container_name: rabbit-ears
     restart: unless-stopped
-    # Host networking lets phones and TVs find the server on the LAN (Bonjour
-    # and the UDP discovery reply both need the host's network).
+    # Host networking lets phones and TVs find the server on the LAN: its UDP
+    # discovery reply needs the host's network.
     network_mode: host
     # The DSM account the server runs as: it owns ./data and must be able to
     # read every media folder below. 1026:100 is the first account DSM creates

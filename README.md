@@ -51,8 +51,7 @@ Firewall > Edit Rules.
 ------------------------------------------------------------------------
 ## Container Manager
 The alternative to the package: the server's container image,
-`ghcr.io/rabbitears-media/server`, which has its own ffmpeg and Bonjour
-advertiser.
+`ghcr.io/rabbitears-media/server`, which has its own ffmpeg.
 1. In File Station, create `docker/rabbit-ears/data` (Container Manager
    creates the `docker` shared folder).
 2. In Container Manager > Project > Create, set the path to
@@ -67,9 +66,10 @@ advertiser.
    - `TZ`: your time zone.
 4. Build; the server answers at `http://<nas>:8477`.
 
-Host networking lets clients find the server on the LAN; the port is the
-host's, so nothing else may hold 8477. Container Manager's "Update" pulls a
-newer image.
+Host networking lets clients find the server on the LAN through its UDP
+discovery reply, as with the package; it does not advertise over Bonjour
+either. The port is the host's, so nothing else may hold 8477. Container
+Manager's "Update" pulls a newer image.
 
 ------------------------------------------------------------------------
 ## Building
@@ -96,9 +96,15 @@ and tests both packages, tags the commit, publishes the GitHub release with
 the packages, and puts the Package Center source on GitHub Pages. Run by hand
 with nothing new, it republishes the source of the newest release.
 
-A package's version is `<server version>-<build>`, the build being the
-repository's commit count, as DSM requires a growing build number. The tag is
-`v<version>`.
+A package's version is `<server version>-<build>`, the build being this
+repository's commit count: DSM offers an update only for a higher version, so
+a new server release raises the first part and a packaging change the second.
+The tag is `v<version>`.
+
+The workflow publishes the source through GitHub Pages, whose source must be
+"GitHub Actions" (Settings > Pages). GitHub turns off a schedule after 60 days
+without a commit to the repository; Actions > release > "Enable workflow"
+turns it back on.
 
 ------------------------------------------------------------------------
 ## Bundled tools
