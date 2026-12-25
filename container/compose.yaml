@@ -1,0 +1,21 @@
+# Rabbit Ears in Container Manager: create a project whose path is
+# /volume1/docker/rabbit-ears and paste this file. README "Container Manager"
+# explains each value to adjust.
+services:
+  rabbit-ears:
+    image: ghcr.io/rabbitears-media/server:latest
+    container_name: rabbit-ears
+    restart: unless-stopped
+    # Host networking lets phones and TVs find the server on the LAN (Bonjour
+    # and the UDP discovery reply both need the host's network).
+    network_mode: host
+    # The DSM account the server runs as: it owns ./data and must be able to
+    # read every media folder below. 1026:100 is the first account DSM creates
+    # and the users group; `id <account>` over SSH prints another's.
+    user: "1026:100"
+    environment:
+      TZ: America/New_York
+    volumes:
+      - ./data:/data
+      - /volume1/video:/media/video:ro
+      - /volume1/music:/media/music:ro

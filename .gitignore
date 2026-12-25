@@ -1,0 +1,4 @@
+build/
+.envrc.local
+.DS_Store
+.optim-jev/

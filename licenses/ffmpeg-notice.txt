@@ -1,0 +1,15 @@
+bin/ffmpeg and bin/ffprobe are FFmpeg @VERSION@, built statically by
+https://github.com/wader/static-ffmpeg as its image tag @TAG@, from commit
+@RECIPE@, configured with --enable-gpl and --enable-version3, and linked
+with the libraries at the versions ffmpeg-versions.json lists, libx264 and
+libx265 among them.
+
+They are licensed under the GNU General Public License, version 3 or later,
+whose text follows.
+
+Their corresponding source is the FFmpeg release and the library sources
+that commit's Dockerfile names and verifies by checksum:
+https://github.com/wader/static-ffmpeg/tree/@RECIPE@
+The Rabbit Ears maintainers also provide that source on request to
+dev@legitimate.enterprises, for as long as this package is offered and
+three years after.

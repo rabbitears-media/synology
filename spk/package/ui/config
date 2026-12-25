@@ -1,0 +1,16 @@
+{
+  ".url": {
+    "com.rabbitears.server": {
+      "type": "url",
+      "title": "Rabbit Ears",
+      "desc": "Rabbit Ears media server",
+      "icon": "images/icon_{0}.png",
+      "protocol": "http",
+      "port": "8477",
+      "url": "/",
+      "allUsers": true,
+      "grantPrivilege": "all",
+      "advanceGrantPrivilege": true
+    }
+  }
+}

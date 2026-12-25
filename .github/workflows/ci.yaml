@@ -1,0 +1,25 @@
+name: ci
+
+# `checks` lints the scripts and tests the release tooling; every other job
+# waits for it. `package` then builds each arch from the newest server
+# release on a runner of that arch, checks the package's structure and runs
+# it through test/dsm-sim.sh, as release.yaml does before it publishes.
+#
+# `branches` is spelled out: a bare `push:` also matches tags.
+on:
+  push:
+    branches: ['**']
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: make deps
+      - run: make lint
+      - run: make test-unit
+
+  package:
+    needs: checks
+    uses: ./.github/workflows/package.yaml

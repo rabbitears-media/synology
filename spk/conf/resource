@@ -1,0 +1,15 @@
+{
+  "port-config": {
+    "protocol-file": "conf/rabbit-ears.sc"
+  },
+  "data-share": {
+    "shares": [
+      {
+        "name": "{{wizard_media_share}}",
+        "permission": {
+          "ro": ["rabbit-ears"]
+        }
+      }
+    ]
+  }
+}

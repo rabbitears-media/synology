@@ -1,0 +1,56 @@
+#!/bin/sh
+# DSM runs this as the package user with prestart, start, prestop, stop or
+# status. DSM reads status's exit code: 0 running, 3 stopped.
+
+PKG_DIR="${SYNOPKG_PKGDEST:-/var/packages/rabbit-ears/target}"
+VAR_DIR="${SYNOPKG_PKGVAR:-/var/packages/rabbit-ears/var}"
+SERVER="$PKG_DIR/bin/rabbit-ears"
+PID_FILE="$VAR_DIR/rabbit-ears.pid"
+LOG_FILE="$VAR_DIR/rabbit-ears.log"
+
+# pid prints the server's pid while it runs. A pid alone could be reused by
+# another process after a crash, so its first argument must be the server.
+pid() {
+    [ -s "$PID_FILE" ] || return 1
+    p="$(cat "$PID_FILE")"
+    [ -r "/proc/$p/cmdline" ] || return 1
+    [ "$(tr '\000' '\n' < "/proc/$p/cmdline" | head -n 1)" = "$SERVER" ] || return 1
+    echo "$p"
+}
+
+start() {
+    pid >/dev/null && return 0
+    [ -f "$LOG_FILE" ] && mv -f "$LOG_FILE" "$LOG_FILE.1"
+    # The bundled ffmpeg, ffprobe, pkill and nice come first on PATH: DSM's
+    # ffmpeg is too old and DSM has no pkill.
+    PATH="$PKG_DIR/bin:$PATH" \
+        RABBIT_EARS_DB="$VAR_DIR/rabbit-ears.db" \
+        RABBIT_EARS_DATA="$VAR_DIR" \
+        nohup "$SERVER" >>"$LOG_FILE" 2>&1 </dev/null &
+    echo "$!" >"$PID_FILE"
+    # A server that cannot start (a taken port, a damaged database) exits at
+    # once; report that instead of a start that did not happen.
+    sleep 2
+    pid >/dev/null || { tail -n 20 "$LOG_FILE" >&2; return 1; }
+}
+
+stop() {
+    p="$(pid)" || { rm -f "$PID_FILE"; return 0; }
+    kill -TERM "$p"
+    i=0
+    while [ "$i" -lt 30 ] && kill -0 "$p" 2>/dev/null; do
+        sleep 1
+        i=$((i + 1))
+    done
+    kill -0 "$p" 2>/dev/null && kill -KILL "$p"
+    rm -f "$PID_FILE"
+}
+
+case "$1" in
+    start) start ;;
+    stop) stop ;;
+    status) pid >/dev/null && exit 0 || exit 3 ;;
+    # DSM asks before start or stop, and at boot, whether the package may.
+    prestart | prestop) ;;
+    *) echo "usage: $0 start|stop|status" >&2; exit 1 ;;
+esac

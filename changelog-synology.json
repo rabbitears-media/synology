@@ -1,0 +1,8 @@
+[
+  {
+    "date": "2026-12-25",
+    "changes": [
+      "First release: Rabbit Ears for DSM 7.2 and later on x86_64 and ARMv8 models, with ffmpeg 9.1 built in, a desktop shortcut, read access to a media shared folder chosen at install, and a Package Center source for updates."
+    ]
+  }
+]

@@ -1,0 +1,56 @@
+name: package
+
+# Builds, checks and runs the package of one server release for each arch,
+# on a runner of that arch, and uploads each as an artifact named
+# spk-<arch>. ci and release call it.
+on:
+  workflow_call:
+    inputs:
+      server-version:
+        description: The server release to package; the newest when empty.
+        type: string
+        default: ''
+      ref:
+        description: The commit to package; the event's when empty.
+        type: string
+        default: ''
+
+jobs:
+  package:
+    name: ${{ matrix.arch }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: armv8
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      # The build number counts commits, so the history must be whole.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - run: sudo apt-get install --yes --no-install-recommends busybox
+      - run: make deps
+      # Server archives and tool layers, each checked by its SHA-256 on use.
+      - uses: actions/cache@v6
+        with:
+          path: build/cache
+          key: spk-${{ matrix.arch }}-${{ hashFiles('scripts/bundle.sh') }}-${{ inputs.server-version }}
+          restore-keys: spk-${{ matrix.arch }}-${{ hashFiles('scripts/bundle.sh') }}-
+      - run: make build ARCHS=${{ matrix.arch }}
+        env:
+          SERVER_VERSION: ${{ inputs.server-version }}
+          GH_TOKEN: ${{ github.token }}
+      - run: make test-spk
+      - run: make test-dsm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spk-${{ matrix.arch }}
+          path: build/dist/*.spk
+          if-no-files-found: error
+          retention-days: 7

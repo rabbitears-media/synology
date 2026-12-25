@@ -1,0 +1,3 @@
+#!/bin/sh
+# DSM requires this script; the package needs no step here.
+exit 0

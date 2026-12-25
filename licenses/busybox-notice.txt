@@ -1,0 +1,12 @@
+bin/busybox is BusyBox @VERSION@, the static musl build of Docker's official
+busybox image, tag @TAG@. bin/pkill and bin/nice link to it.
+
+It is licensed under the GNU General Public License, version 2, whose text
+follows.
+
+Its corresponding source is the BusyBox release
+https://busybox.net/downloads/busybox-@VERSION@.tar.bz2 built with the
+image's recipe, https://github.com/docker-library/busybox. The Rabbit Ears
+maintainers also provide that source on request to
+dev@legitimate.enterprises, for as long as this package is offered and
+three years after.

@@ -1,0 +1,126 @@
+name: release
+
+# Hourly, and on demand, packages the newest server release when
+# scripts/release-plan.sh finds one to publish: it builds and runs both
+# packages (package.yaml), tags main's commit v<server version>-<build>,
+# publishes the GitHub release with the packages, and puts the Package
+# Center source for it on GitHub Pages. Run by hand with nothing new to
+# publish, it publishes the source for the newest release again.
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      tag: ${{ steps.plan.outputs.tag }}
+      server-version: ${{ steps.plan.outputs.server-version }}
+      sha: ${{ steps.plan.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          server="$(scripts/server-version.sh)"
+          tag="$(SERVER_VERSION="$server" scripts/release-plan.sh)"
+          {
+            echo "server-version=$server"
+            echo "sha=$(git rev-parse HEAD)"
+            echo "tag=$tag"
+          } >> "$GITHUB_OUTPUT"
+
+  package:
+    needs: plan
+    if: needs.plan.outputs.tag != ''
+    uses: ./.github/workflows/package.yaml
+    with:
+      server-version: ${{ needs.plan.outputs.server-version }}
+      ref: ${{ needs.plan.outputs.sha }}
+
+  publish:
+    needs: [plan, package]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      # The commit plan vetted and package built, even if main has moved.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: spk-*
+          path: build/dist
+          merge-multiple: true
+      - name: Tag and publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          SERVER: ${{ needs.plan.outputs.server-version }}
+          SHA: ${{ needs.plan.outputs.sha }}
+        run: |
+          git tag "$TAG" "$SHA"
+          git push origin "$TAG"
+          {
+            echo "Rabbit Ears server $SERVER ([its release notes](https://github.com/rabbitears-media/server/releases/tag/v$SERVER)) for DSM 7.2 and later."
+            echo
+            scripts/release-notes.sh "$TAG"
+          } > "$RUNNER_TEMP/notes.md"
+          (cd build/dist && sha256sum ./*.spk > SHA256SUMS)
+          gh release create "$TAG" --verify-tag --latest --title "Rabbit Ears ${TAG#v}" \
+            --notes-file "$RUNNER_TEMP/notes.md" build/dist/*.spk build/dist/SHA256SUMS
+
+  # Builds the source from the files the release holds, so what it lists is
+  # what DSM downloads.
+  source:
+    needs: [plan, publish]
+    if: >-
+      always() && (needs.publish.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && needs.plan.result == 'success' && needs.plan.outputs.tag == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Write the source of the newest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          gh release download "$tag" --pattern '*.spk' --dir build/dist
+          make feed TAG="$tag"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/site
+
+  pages:
+    needs: source
+    if: always() && needs.source.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

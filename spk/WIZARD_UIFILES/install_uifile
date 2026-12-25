@@ -1,0 +1,26 @@
+[
+  {
+    "step_title": "Media folder",
+    "invalid_next_disabled_v2": true,
+    "items": [
+      {
+        "type": "textfield",
+        "desc": "Rabbit Ears gets read-only access to this shared folder, which holds your media. DSM creates it if it does not exist. To add more folders later: Control Panel > Shared Folder > Edit > Permissions > System internal user > rabbit-ears > Read only.",
+        "subitems": [
+          {
+            "key": "wizard_media_share",
+            "desc": "Shared folder",
+            "defaultValue": "video",
+            "validator": {
+              "allowBlank": false,
+              "regex": {
+                "expr": "/^[\\w.][\\w. -]{0,30}[\\w.-][\\$]?$|^[\\w][\\$]?$/",
+                "errorText": "Enter the name of one shared folder, without a path."
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
