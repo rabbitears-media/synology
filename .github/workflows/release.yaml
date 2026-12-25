@@ -2,8 +2,8 @@ name: release
 
 # Hourly, and on demand, packages the newest server release when
 # scripts/release-plan.sh finds one to publish: it builds and runs both
-# packages (package.yaml), tags main's commit v<server version>-<build>,
-# publishes the GitHub release with the packages, and puts the Package
+# packages (package.yaml), publishes the GitHub release with the packages,
+# tagging main's commit v<server version>-<build>, and puts the Package
 # Center source for it on GitHub Pages. Run by hand with nothing new to
 # publish, it publishes the source for the newest release again.
 on:
@@ -68,7 +68,10 @@ jobs:
           pattern: spk-*
           path: build/dist
           merge-multiple: true
-      - name: Tag and publish the release
+      # gh creates the tag with the release, once its packages are uploaded;
+      # a failed upload leaves no tag, so the next run tries again. The local
+      # tag only feeds release-notes.sh.
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.plan.outputs.tag }}
@@ -76,14 +79,13 @@ jobs:
           SHA: ${{ needs.plan.outputs.sha }}
         run: |
           git tag "$TAG" "$SHA"
-          git push origin "$TAG"
           {
             echo "Rabbit Ears server $SERVER ([its release notes](https://github.com/rabbitears-media/server/releases/tag/v$SERVER)) for DSM 7.2 and later."
             echo
             scripts/release-notes.sh "$TAG"
           } > "$RUNNER_TEMP/notes.md"
           (cd build/dist && sha256sum ./*.spk > SHA256SUMS)
-          gh release create "$TAG" --verify-tag --latest --title "Rabbit Ears ${TAG#v}" \
+          gh release create "$TAG" --target "$SHA" --latest --title "Rabbit Ears ${TAG#v}" \
             --notes-file "$RUNNER_TEMP/notes.md" build/dist/*.spk build/dist/SHA256SUMS
 
   # Builds the source from the files the release holds, so what it lists is
@@ -99,11 +101,12 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - name: Write the source of the newest release
+      - name: Write the source of the release
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
         run: |
-          tag="$(gh release view --json tagName --jq .tagName)"
+          tag="${TAG:-$(gh release view --json tagName --jq .tagName)}"
           gh release download "$tag" --pattern '*.spk' --dir build/dist
           make feed TAG="$tag"
       - uses: actions/upload-pages-artifact@v5
