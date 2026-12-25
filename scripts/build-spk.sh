@@ -22,9 +22,9 @@ die() { echo "error: $*" >&2; exit 1; }
 case "$arch" in
     x86_64)
         goarch=amd64
-        platforms="x86_64 apollolake avoton braswell broadwell broadwellnk broadwellnkv2 broadwellntbap bromolow"
-        platforms+=" denverton epyc7002 epyc7003 epyc7003ntb geminilake geminilakenk grantley icelaked kvmx64"
-        platforms+=" purley r1000 r1000nk v1000 v1000nk"
+        platforms="x86_64 apollolake avoton braswell broadwell broadwellnk broadwellnkv2 broadwellntb"
+        platforms+=" broadwellntbap bromolow coffeelake denverton epyc7002 epyc7003 epyc7003ntb geminilake"
+        platforms+=" geminilakenk grantley icelaked kvmx64 purley r1000 r1000nk skylaked v1000 v1000nk"
         ;;
     armv8)
         goarch=arm64
