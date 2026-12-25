@@ -118,7 +118,7 @@ kill -0 "$pid" 2>/dev/null && fail "server $pid still runs after stop"
 expect 0 start-stop-status stop
 
 step "a stale pid file is not a running server"
-echo 1 > "$APPDATA/$PKG.pid"
+su -s /bin/sh "$PKG" -c "echo 1 > $APPDATA/$PKG.pid"
 expect 3 start-stop-status status
 
 step "upgrade keeps the data"
