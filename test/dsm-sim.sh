@@ -17,7 +17,8 @@ step() { echo "--- $*"; }
 fail() { echo "FAIL: $*" >&2; [ -f "$APPDATA/$PKG.log" ] && tail -n 30 "$APPDATA/$PKG.log" >&2; exit 1; }
 
 # as_pkg <script> <args>: runs a package script as DSM does, as the package
-# user with DSM's environment, and prints its exit code.
+# user with DSM's environment, and prints its exit code; the script's own
+# output goes to stderr.
 as_pkg() {
     script="$1"
     shift
@@ -28,7 +29,7 @@ as_pkg() {
         SYNOPKG_PKG_STATUS=${STATUS:-} SYNOPKG_DSM_VERSION_MAJOR=7 SYNOPKG_DSM_VERSION_MINOR=2 \
         SYNOPKG_DSM_VERSION_BUILD=72806 SYNOPKG_DSM_ARCH=$ARCH SYNOPKG_TEMP_LOGFILE=/tmp/$PKG-msg \
         PATH=/sbin:/bin:/usr/sbin:/usr/bin:/usr/syno/sbin:/usr/syno/bin:/usr/local/sbin:/usr/local/bin \
-        $ROOT/scripts/$script $*"
+        $ROOT/scripts/$script $*" >&2
     code=$?
     set -e
     echo "$code"
@@ -66,7 +67,8 @@ step "lay out DSM's package folders"
 work="$(mktemp -d)"
 tar -xf "$SPK" -C "$work" INFO
 VERSION="$(sed -n 's/^version="\(.*\)"$/\1/p' "$work/INFO")"
-ARCH="$(sed -n 's/^arch="\(.*\)"$/\1/p' "$work/INFO")"
+# INFO's arch is the family, then its platforms; DSM names the platform.
+ARCH="$(sed -n 's/^arch="[^ ]* \([^ "]*\).*"$/\1/p' "$work/INFO")"
 adduser -D -H -h "$HOME_DIR" -s /bin/sh "$PKG" 2>/dev/null || true
 mkdir -p "$ROOT" "$APPDATA" "$HOME_DIR"
 chown "$PKG:$PKG" "$APPDATA" "$HOME_DIR"
@@ -88,6 +90,7 @@ encoders="$("$APPSTORE/bin/ffmpeg" -hide_banner -encoders)" || fail "bundled ffm
 echo "$encoders" | grep -q libx264 || fail "bundled ffmpeg has no libx264"
 echo "$encoders" | grep -q libx265 || fail "bundled ffmpeg has no libx265"
 "$APPSTORE/bin/ffprobe" -version >/dev/null || fail "bundled ffprobe does not run"
+"$APPSTORE/bin/nice" -n 19 "$APPSTORE/bin/ffmpeg" -version >/dev/null || fail "bundled nice does not run ffmpeg"
 
 step "start"
 STATUS=
