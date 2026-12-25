@@ -9,40 +9,55 @@ PID_FILE="$VAR_DIR/rabbit-ears.pid"
 LOG_FILE="$VAR_DIR/rabbit-ears.log"
 
 # pid prints the server's pid while it runs. A pid alone could be reused by
-# another process after a crash, so its first argument must be the server.
+# another process after a crash, so its first argument must be the server,
+# by any path to it; an exited server's zombie has no arguments.
 pid() {
     [ -s "$PID_FILE" ] || return 1
     p="$(cat "$PID_FILE")"
     [ -r "/proc/$p/cmdline" ] || return 1
-    [ "$(tr '\000' '\n' < "/proc/$p/cmdline" | head -n 1)" = "$SERVER" ] || return 1
+    exe="$(tr '\000' '\n' < "/proc/$p/cmdline" | head -n 1)"
+    [ -n "$exe" ] && [ "$(readlink -f "$exe")" = "$(readlink -f "$SERVER")" ] || return 1
     echo "$p"
+}
+
+# fail reports why the server did not start: to DSM's package log, and to
+# Package Center when DSM gives a message file.
+fail() {
+    echo "$1" >&2
+    if [ -n "${SYNOPKG_TEMP_LOGFILE:-}" ]; then echo "$1" >>"$SYNOPKG_TEMP_LOGFILE"; fi
+    return 1
 }
 
 start() {
     pid >/dev/null && return 0
     [ -f "$LOG_FILE" ] && mv -f "$LOG_FILE" "$LOG_FILE.1"
+    rm -f "$PID_FILE"
     # The bundled ffmpeg, ffprobe, pkill and nice come first on PATH: DSM's
     # ffmpeg is too old and DSM has no pkill.
     PATH="$PKG_DIR/bin:$PATH" \
         RABBIT_EARS_DB="$VAR_DIR/rabbit-ears.db" \
         RABBIT_EARS_DATA="$VAR_DIR" \
         nohup "$SERVER" >>"$LOG_FILE" 2>&1 </dev/null &
-    echo "$!" >"$PID_FILE"
+    server=$!
+    echo "$server" >"$PID_FILE" || { kill -KILL "$server"; fail "cannot write $PID_FILE"; return 1; }
     # A server that cannot start (a taken port, a damaged database) exits at
     # once; report that instead of a start that did not happen.
     sleep 2
-    pid >/dev/null || { tail -n 20 "$LOG_FILE" >&2; return 1; }
+    pid >/dev/null && return 0
+    kill -KILL "$server" 2>/dev/null
+    rm -f "$PID_FILE"
+    fail "Rabbit Ears did not start: $(tail -n 20 "$LOG_FILE")"
 }
 
 stop() {
     p="$(pid)" || { rm -f "$PID_FILE"; return 0; }
     kill -TERM "$p"
     i=0
-    while [ "$i" -lt 30 ] && kill -0 "$p" 2>/dev/null; do
+    while [ "$i" -lt 30 ] && pid >/dev/null; do
         sleep 1
         i=$((i + 1))
     done
-    kill -0 "$p" 2>/dev/null && kill -KILL "$p"
+    if pid >/dev/null; then kill -KILL "$p"; fi
     rm -f "$PID_FILE"
 }
 

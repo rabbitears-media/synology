@@ -92,8 +92,20 @@ echo "$encoders" | grep -q libx265 || fail "bundled ffmpeg has no libx265"
 "$APPSTORE/bin/ffprobe" -version >/dev/null || fail "bundled ffprobe does not run"
 "$APPSTORE/bin/nice" -n 19 "$APPSTORE/bin/ffmpeg" -version >/dev/null || fail "bundled nice does not run ffmpeg"
 
-step "start"
+step "a server that cannot start is reported, and left stopped"
 STATUS=
+rm -f "/tmp/$PKG-msg"
+httpd -f -p "$PORT" -h /tmp &
+holder=$!
+sleep 1
+expect 1 start-stop-status start
+grep -q "did not start" "/tmp/$PKG-msg" || fail "a failed start wrote no message for Package Center"
+expect 3 start-stop-status status
+[ -e "$APPDATA/$PKG.pid" ] && fail "a failed start left a pid file"
+kill "$holder"
+wait "$holder" 2>/dev/null || true
+
+step "start"
 expect 3 start-stop-status status
 expect 0 start-stop-status start
 healthy || fail "no health answer on port $PORT after start"
@@ -112,7 +124,9 @@ su -s /bin/sh "$PKG" -c "tr '\\000' '\\n' < /proc/$pid/environ" | grep -q "^PATH
     fail "the server's PATH does not start with the package's bin"
 
 step "stop"
+began="$(date +%s)"
 expect 0 start-stop-status stop
+[ "$(($(date +%s) - began))" -lt 10 ] || fail "stop took 10 s or more"
 expect 3 start-stop-status status
 kill -0 "$pid" 2>/dev/null && fail "server $pid still runs after stop"
 expect 0 start-stop-status stop
