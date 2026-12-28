@@ -27,8 +27,9 @@ lint: ## shellcheck every script
 
 style: lint ## The scripts' style is shellcheck's
 
-test-unit: ## Tests of the release tooling
+test-unit: ## Tests of the release tooling and the changelog's limits
 	scripts/release-notes-test.sh
+	scripts/changelog-test.sh
 	scripts/feed-test.sh
 
 test-spk: ## Check the structure of every package in BUILD_DIR/dist
