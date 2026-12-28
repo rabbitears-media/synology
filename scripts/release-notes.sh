@@ -2,6 +2,8 @@
 # release-notes.sh <tag>: prints Markdown release notes for <tag>, every
 # change in its changelog-*.json files that the previous v* tag's lack, under
 # a heading per platform when there is more than one file.
+# A date lists no more changes than it gained, so one reworded since is not
+# listed again.
 set -euo pipefail
 tag="${1:?usage: release-notes.sh <tag>}"
 # The highest version tagged at or before tag's commit: a server release with
@@ -23,8 +25,10 @@ for f in "${files[@]}"; do
     old='[]'
     if [ -n "$prev" ]; then old="$(git show "$prev:$f" 2>/dev/null || echo '[]')"; fi
     lines="$(git show "$tag:$f" | jq -r --argjson old "$old" \
-        'def pairs: [.[] | .date as $d | .changes[] | [$d, .]];
-         pairs - ($old | pairs) | .[] | "- " + .[1]')"
+        '($old | map({key: .date, value: .changes}) | from_entries) as $had
+        | .[] | ($had[.date] // []) as $was
+        | (.changes - $was)[:[(.changes | length) - ($was | length), 0] | max]
+        | .[] | "- " + .')"
     [ -n "$lines" ] || continue
     if [ "${#files[@]}" -gt 1 ]; then
         p="${f#changelog-}"

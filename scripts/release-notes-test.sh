@@ -27,4 +27,10 @@ out="$("$script" v1.0.5)"
 git tag v1.1.0
 out="$("$script" v1.1.0)"
 [ "$out" = $'No user-facing changes.\n\nSince v1.0.5.' ] || fail "second tag on one commit: $out"
+echo '[{"date":"2026-02-01","changes":["p","q"]}]' > changelog-ios.json
+git commit -qam 6; git tag v1.2.0
+echo '[{"date":"2026-02-02","changes":["r"]},{"date":"2026-02-01","changes":["s","P","Q"]}]' > changelog-ios.json
+git commit -qam 7; git tag v1.2.1
+out="$("$script" v1.2.1)"
+[ "$out" = $'- r\n- s\n\nSince v1.2.0.' ] || fail "reworded: $out"
 echo ok
