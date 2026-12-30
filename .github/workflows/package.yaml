@@ -36,12 +36,12 @@ jobs:
           fetch-depth: 0
       - run: sudo apt-get install --yes --no-install-recommends busybox
       - run: make deps
-      # Server archives and tool layers, each checked by its SHA-256 on use.
+      # The tool layers bundle.sh pins, checked by their SHA-256 on use. The
+      # server archive, small and on GitHub, is fetched each run.
       - uses: actions/cache@v6
         with:
-          path: build/cache
-          key: spk-${{ matrix.arch }}-${{ hashFiles('scripts/bundle.sh') }}-${{ inputs.server-version }}
-          restore-keys: spk-${{ matrix.arch }}-${{ hashFiles('scripts/bundle.sh') }}-
+          path: build/cache/layer-*
+          key: spk-${{ matrix.arch }}-${{ hashFiles('scripts/bundle.sh') }}
       - run: make build ARCHS=${{ matrix.arch }}
         env:
           SERVER_VERSION: ${{ inputs.server-version }}
