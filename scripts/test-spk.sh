@@ -71,8 +71,10 @@ for spk in "$@"; do
 
     mkdir "$dir/package"
     tar -xzf "$dir/package.tgz" -C "$dir/package"
-    extracted="$(du -sk "$dir/package" | cut -f1)"
-    # du rounds by filesystem block; INFO's figure only has to be close.
+    extracted="$(python3 -I -c 'import os, sys
+print(sum(os.lstat(os.path.join(d, f)).st_size for d, _, fs in os.walk(sys.argv[1]) for f in fs) // 1024)' "$dir/package")"
+    # INFO's figure is the uncompressed tar's, headers included; the files'
+    # own bytes only have to be close.
     [ "$((extracted * 100 / $(info extractsize)))" -ge 95 ] && [ "$((extracted * 100 / $(info extractsize)))" -le 105 ] ||
         fail "INFO extractsize $(info extractsize) KiB is not package.tgz's $extracted KiB"
     for f in rabbit-ears ffmpeg ffprobe busybox; do

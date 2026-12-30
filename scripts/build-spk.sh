@@ -88,7 +88,7 @@ gzip -n -9 < "$stage/package.tar" > "$stage/spk/package.tgz"
 cp -R spk/conf spk/scripts spk/WIZARD_UIFILES spk/PACKAGE_ICON.PNG spk/PACKAGE_ICON_256.PNG LICENSE "$stage/spk/"
 chmod 0755 "$stage/spk/scripts/"*
 sed -e "s/@VERSION@/$version/" -e "s/@ARCH@/$platforms/" \
-    -e "s/@EXTRACTSIZE@/$(du -sk "$stage/package" | cut -f1)/" \
+    -e "s/@EXTRACTSIZE@/$(($(wc -c < "$stage/package.tar") / 1024))/" \
     -e "s/@CHECKSUM@/$(md5sum "$stage/spk/package.tgz" | cut -d' ' -f1)/" \
     spk/INFO.in > "$stage/spk/INFO"
 
