@@ -19,7 +19,7 @@ deps: ## Check that the tools the build and tests need are installed
 # SERVER_VERSION is the server release to package; the newest by default.
 build: ## Package the server release SERVER_VERSION for every arch in ARCHS into BUILD_DIR/dist
 	@v="$${SERVER_VERSION:-$$(scripts/server-version.sh)}" && \
-	for a in $(ARCHS); do scripts/build-spk.sh "$$v" "$$a" $(DIST) || exit $$?; done
+	for a in $(ARCHS); do scripts/build-spk.sh "$$v" "$$a" "$(DIST)" || exit $$?; done
 
 lint: ## shellcheck every script
 	shellcheck --shell=sh spk/scripts/* test/dsm-sim.sh
@@ -33,16 +33,16 @@ test-unit: ## Tests of the release tooling and the changelog's limits
 	scripts/feed-test.sh
 
 test-spk: ## Check the structure of every package in BUILD_DIR/dist
-	scripts/test-spk.sh $(DIST)/*.spk
+	scripts/test-spk.sh "$(DIST)"/*.spk
 
 test-dsm: ## Install, run, upgrade and remove every package in BUILD_DIR/dist in a DSM-like container
-	@for spk in $(DIST)/*.spk; do scripts/test-dsm.sh "$$spk" || exit $$?; done
+	@for spk in "$(DIST)"/*.spk; do scripts/test-dsm.sh "$$spk" || exit $$?; done
 
 test: lint test-unit build test-spk test-dsm ## Every gate CI enforces
 
 feed: ## Write the Package Center source for TAG, from the packages in BUILD_DIR/dist, into BUILD_DIR/site
 	@test -n "$(TAG)" || { echo "usage: make feed TAG=v<version>" >&2; exit 1; }
-	scripts/feed.sh "$(TAG)" $(DIST) $(BUILD_DIR)/site
+	scripts/feed.sh "$(TAG)" "$(DIST)" "$(BUILD_DIR)/site"
 
 clean: ## Remove build products and the download cache
-	rm -rf $(BUILD_DIR)
+	rm -rf "$(BUILD_DIR)"
