@@ -123,6 +123,14 @@ pid="$(cat "$APPDATA/$PKG.pid")"
 su -s /bin/sh "$PKG" -c "tr '\\000' '\\n' < /proc/$pid/environ" | grep -q "^PATH=$ROOT/target/bin:" ||
     fail "the server's PATH does not start with the package's bin"
 
+step "the README's recovery command reaches the server's database"
+wget -q -O /dev/null --header 'Content-Type: application/json' \
+    --post-data '{"serverName":"NAS","name":"Admin","email":"admin@example.com","password":"sim-password","deviceName":"dsm-sim","platform":"web"}' \
+    "http://127.0.0.1:$PORT/api/v2/setup" || fail "first-run setup failed"
+reset="$(su -s /bin/sh "$PKG" -c "env RABBIT_EARS_DB=$ROOT/var/$PKG.db $ROOT/target/bin/$PKG reset-password admin@example.com" 2>&1)" ||
+    fail "reset-password: $reset"
+echo "$reset" | grep -q '^Temporary password for Admin: ' || fail "reset-password: $reset"
+
 step "stop"
 began="$(date +%s)"
 expect 0 start-stop-status stop

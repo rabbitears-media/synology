@@ -48,6 +48,14 @@ DSM refuses to install the package while another service holds port 8477. With
 the DSM firewall on, allow "Rabbit Ears" under Control Panel > Security >
 Firewall > Edit Rules.
 
+Over SSH (Control Panel > Terminal & SNMP):
+- Logs: `/var/packages/rabbit-ears/var/rabbit-ears.log`, and the previous
+  run's in `rabbit-ears.log.1`.
+- An admin locked out of every device gets a temporary password with
+  `sudo -u rabbit-ears env
+  RABBIT_EARS_DB=/var/packages/rabbit-ears/var/rabbit-ears.db
+  /var/packages/rabbit-ears/target/bin/rabbit-ears reset-password <email>`.
+
 ------------------------------------------------------------------------
 ## Container Manager
 The alternative to the package: the server's container image,
