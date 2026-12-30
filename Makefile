@@ -19,7 +19,9 @@ deps: ## Check that the tools the build and tests need are installed
 # SERVER_VERSION is the server release to package; the newest by default.
 build: ## Package the server release SERVER_VERSION for every arch in ARCHS into BUILD_DIR/dist
 	@v="$${SERVER_VERSION:-$$(scripts/server-version.sh)}" && \
-	for a in $(ARCHS); do scripts/build-spk.sh "$$v" "$$a" "$(DIST)" || exit $$?; done
+	for a in $(ARCHS); do \
+		rm -f "$(DIST)"/rabbit-ears-*-"$$a".spk && scripts/build-spk.sh "$$v" "$$a" "$(DIST)" || exit $$?; \
+	done
 
 lint: ## shellcheck every script
 	shellcheck --shell=sh spk/scripts/* test/dsm-sim.sh
